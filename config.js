@@ -1,7 +1,7 @@
 const GAME_CONFIG = {
   // KONEKSI SUPABASE (Ganti dengan URL & Anon Key proyek Supabase kamu)
-  SUPABASE_URL: "https://MASUKKAN_PROJECT_ID_KAMU.supabase.co",
-  SUPABASE_ANON_KEY: "MASUKKAN_ANON_PUBLIC_KEY_KAMU",
+  SUPABASE_URL: "https://frvgvhgmvuxggaidufqq.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_fqFgpUgn8_24GKMuMEs_wQ_XJWq9tAS",
 
   // SKALA WAKTU (1 Hari = 30 Menit = 1800 Detik nyata -> 1 Jam game = 75 Detik nyata)
   REAL_SECONDS_PER_GAME_HOUR: 75,
