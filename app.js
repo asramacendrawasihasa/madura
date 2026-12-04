@@ -163,6 +163,15 @@ async function logout() {
   await saveGameToSupabase();
   if (supabaseClient) await supabaseClient.auth.signOut();
   currentUser = null;
+  async function logout() {
+  await saveGameToSupabase();
+  if (supabaseClient) await supabaseClient.auth.signOut();
+  currentUser = null;
+  document.getElementById("auth-message").textContent = "";
+  document.getElementById("game-screen").classList.add("hidden");
+  document.getElementById("auth-screen").classList.remove("hidden");
+}
+
   document.getElementById("game-screen").classList.add("hidden");
   document.getElementById("auth-screen").classList.remove("hidden");
 }
