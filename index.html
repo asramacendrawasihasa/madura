@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Juragan Warung Kelontong</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Supabase JS CDN -->
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+  <!-- LAYAR LOGIN / REGISTER -->
+  <div id="auth-screen" class="auth-container">
+    <div class="auth-card">
+      <h1>🏪 Juragan Warung</h1>
+      <p class="subtitle">Simulasi Bisnis Kelontong Realistis • Target 10 Toko Hak Milik</p>
+      
+      <div class="auth-tabs">
+        <button id="tab-login" class="active" onclick="switchAuthTab('login')">Masuk</button>
+        <button id="tab-register" onclick="switchAuthTab('register')">Daftar Juragan Baru</button>
+      </div>
+
+      <form id="auth-form" onsubmit="handleAuth(event)">
+        <div id="juragan-name-group" class="form-group hidden">
+          <label>Nama Juragan / Pemilik Toko</label>
+          <input type="text" id="juragan-name" placeholder="Contoh: Juragan Ahmad" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="auth-email" required placeholder="email@contoh.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="Minimal 6 karakter" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="btn-primary full-width">Masuk ke Toko</button>
+      </form>
+      <p id="auth-message" class="auth-msg"></p>
+    </div>
+  </div>
+
+  <!-- LAYAR UTAMA GAME -->
+  <div id="game-screen" class="hidden">
+    <!-- TOP BAR: STATUS KEUANGAN & KONTROL WAKTU -->
+    <header class="top-bar">
+      <div class="brand-info">
+        <strong id="display-juragan">Juragan</strong>
+        <span class="badge-target">Toko Hak Milik: <b id="owned-count">0</b> / 10</span>
+      </div>
+
+      <div class="finance-summary">
+        <div class="stat-box">
+          <small>Uang Tunai (Cash)</small>
+          <span id="stat-cash" class="money-green">Rp 25.000.000</span>
+        </div>
+        <div class="stat-box">
+          <small>Nilai Aset Barang</small>
+          <span id="stat-inventory">Rp 0</span>
+        </div>
+        <div class="stat-box">
+          <small>Laba Bersih Hari Ini</small>
+          <span id="stat-daily-profit">Rp 0</span>
+        </div>
+      </div>
+
+      <div class="time-controls">
+        <div class="clock-display">
+          <span id="game-day">Hari ke-1</span> | <strong id="game-hour">06:00</strong>
+        </div>
+        <div class="speed-buttons">
+          <button onclick="setGameSpeed(0)" id="spd-0" title="Pause">⏸</button>
+          <button onclick="setGameSpeed(1)" id="spd-1" class="active" title="Normal (1 Hari = 30 Menit)">1x</button>
+          <button onclick="setGameSpeed(3)" id="spd-3" title="Cepat 3x">3x</button>
+          <button onclick="setGameSpeed(5)" id="spd-5" title="Cepat 5x">5x</button>
+        </div>
+        <button onclick="manualSave()" class="btn-save" title="Simpan ke Cloud">💾 Simpan</button>
+        <button onclick="logout()" class="btn-logout">Keluar</button>
+      </div>
+    </header>
+
+    <!-- NAVIGASI TAB -->
+    <nav class="main-nav">
+      <button class="nav-btn active" onclick="showTab('dashboard')">📊 Operasional Toko</button>
+      <button class="nav-btn" onclick="showTab('kulakan')">📦 Kulakan & Atur Harga</button>
+      <button class="nav-btn" onclick="showTab('upgrade')">⚡ Fasilitas & Upgrade</button>
+      <button class="nav-btn" onclick="showTab('karyawan')">👥 Karyawan & Shift</button>
+      <button class="nav-btn" onclick="showTab('properti')">🏢 Ekspansi & KPR Toko</button>
+      <button class="nav-btn" onclick="showTab('laporan')">📑 Laporan Keuangan</button>
+    </nav>
+
+    <!-- PEMILIH CABANG TOKO -->
+    <div class="store-selector-bar">
+      <label>Pilih Cabang Toko:</label>
+      <select id="active-store-select" onchange="changeActiveStore(this.value)"></select>
+      <span id="store-status-badge" class="status-open">BUKA</span>
+    </div>
+
+    <!-- KONTEN DINAMIS PER TAB -->
+    <main class="content-area">
+      <!-- TAB 1: DASHBOARD OPERASIONAL -->
+      <section id="tab-dashboard" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Informasi & Jadwal Operasional Toko</h3>
+            <p>Tipe: <strong id="store-type-name">-</strong> (<span id="store-ownership-type">-</span>)</p>
+            <p>Reputasi Toko: <strong id="store-reputation">50</strong> / 100</p>
+            <p>Kapasitas Stok: <strong id="store-stock-count">0</strong> / <span id="store-max-stock">300</span> unit</p>
+            <hr />
+            <h4>Atur Jam Buka-Tutup (Simulasi Realistis)</h4>
+            <p class="hint">Buka 24 jam butuh 2 shift kasir. Jika tutup & kamu tidak jaga sendiri, toko otomatis tutup.</p>
+            <div class="schedule-row">
+              <label>Jam Buka: <input type="number" id="open-hour" min="0" max="23" value="6" onchange="updateStoreSchedule()" /></label>
+              <label>Jam Tutup (24 = Nonstop): <input type="number" id="close-hour" min="1" max="24" value="22" onchange="updateStoreSchedule()" /></label>
+              <label><input type="checkbox" id="owner-standby" checked onchange="updateStoreSchedule()" /> Juragan Ikut Jaga Kasir</label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Aktivitas & Log Kejadian Terbaru</h3>
+            <div id="activity-log" class="log-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: KULAKAN & ATUR HARGA -->
+      <section id="tab-kulakan" class="tab-panel hidden">
+        <div class="card">
+          <div class="flex-between">
+            <h3>Daftar Stok Barang & Kulakan Grosir</h3>
+            <div>
+              <button onclick="restockAllNeeded()" class="btn-primary">⚡ Isi Ulang Semua Stok Menipis (< 10)</button>
+            </div>
+          </div>
+          <p class="hint">Tips: Perhatikan keseimbangan antara Uang Tunai dan Stok. Jangan habiskan semua uang tunai untuk barang yang lambat laku!</p>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Barang</th>
+                  <th>Tier</th>
+                  <th>Stok</th>
+                  <th>Harga Beli</th>
+                  <th>Harga Jual (Bisa Diubah)</th>
+                  <th>Untung/Unit</th>
+                  <th>Beli Stok (Kulakan)</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: UPGRADE FASILITAS -->
+      <section id="tab-upgrade" class="tab-panel hidden">
+        <div class="card">
+          <h3>Upgrade Peralatan & Fasilitas Toko Ini</h3>
+          <p class="hint">Membeli peralatan baru akan membuka jenis barang dengan margin keuntungan lebih besar dan menarik lebih banyak pembeli.</p>
+          <div id="facilities-grid" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: KARYAWAN -->
+      <section id="tab-karyawan" class="tab-panel hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Rekrut Karyawan Baru untuk Toko Ini</h3>
+            <div id="hire-staff-list"></div>
+          </div>
+          <div class="card">
+            <h3>Karyawan Aktif di Toko Ini</h3>
+            <div id="active-staff-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: EKSPANSI & KPR -->
+      <section id="tab-properti" class="tab-panel hidden">
+        <div class="card">
+          <h3>Buka Cabang Baru (Sewa, Beli Tunai, atau KPR Bank)</h3>
+          <p class="hint">Syarat KPR: Toko berjalan minimal 60 hari simulasi, DP 20%, maksimal 3 cicilan KPR aktif bersamaan.</p>
+          <div id="property-market-grid" class="grid-3"></div>
+        </div>
+        <div class="card mt-1">
+          <h3>Daftar Cicilan KPR Aktif</h3>
+          <div id="active-kpr-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: LAPORAN KEUANGAN -->
+      <section id="tab-laporan" class="tab-panel hidden">
+        <div class="card">
+          <h3>Ringkasan Arus Kas & Kesehatan Bisnis</h3>
+          <div id="financial-report-box"></div>
+          <hr />
+          <button onclick="resetGameProgress()" class="btn-danger">⚠️ Bangkrut / Mulai Ulang Simulasi dari Hari ke-1</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
