@@ -120,18 +120,25 @@ async function handleAuth(e) {
 async function loadGameFromSupabase(userId, fallbackName) {
   const { data, error } = await supabaseClient
     .from("player_saves")
-    .select("game_state, juragan_name")
+    .select("game_state, juragan_name, updated_at")
     .eq("user_id", userId)
     .single();
 
   if (error || !data) {
     gameState = createInitialGameState(fallbackName);
+    gameState.idleEnabled = false;
     await saveGameToSupabase();
   } else {
     gameState = data.game_state;
     if (data.juragan_name) gameState.juraganName = data.juragan_name;
+    if (typeof gameState.idleEnabled === "undefined") gameState.idleEnabled = false;
+
+    if (gameState.idleEnabled && data.updated_at) {
+      processOfflineProgress(data.updated_at);
+    }
   }
 }
+
 
 async function saveGameToSupabase() {
   if (!gameState) return;
