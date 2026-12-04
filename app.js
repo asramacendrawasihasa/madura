@@ -122,9 +122,17 @@ async function loadGameFromSupabase(userId, fallbackName) {
     .from("player_saves")
     .select("game_state, juragan_name, updated_at")
     .eq("user_id", userId)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
+    console.error("Error load:", error);
+    alert("Gagal memuat data dari Supabase: " + error.message);
+    gameState = createInitialGameState(fallbackName);
+    gameState.idleEnabled = false;
+    return;
+  }
+
+  if (!data) {
     gameState = createInitialGameState(fallbackName);
     gameState.idleEnabled = false;
     await saveGameToSupabase();
@@ -139,23 +147,34 @@ async function loadGameFromSupabase(userId, fallbackName) {
   }
 }
 
-
 async function saveGameToSupabase() {
-  if (!gameState) return;
+  if (!gameState) return false;
   localStorage.setItem("warung_sim_backup", JSON.stringify(gameState));
-  if (!supabaseClient || !currentUser) return;
+  if (!supabaseClient || !currentUser) return false;
 
-  await supabaseClient.from("player_saves").upsert({
-    user_id: currentUser.id,
-    juragan_name: gameState.juraganName,
-    game_state: gameState,
-    updated_at: new Date().toISOString()
-  });
+  const { error } = await supabaseClient.from("player_saves").upsert(
+    {
+      user_id: currentUser.id,
+      juragan_name: gameState.juraganName,
+      game_state: gameState,
+      updated_at: new Date().toISOString()
+    },
+    { onConflict: "user_id" }
+  );
+
+  if (error) {
+    console.error("Gagal simpan ke Supabase:", error);
+    addLog("❌ Gagal simpan ke Supabase: " + error.message);
+    return false;
+  }
+  return true;
 }
 
 async function manualSave() {
-  await saveGameToSupabase();
-  addLog("Progress berhasil disimpan ke Supabase.");
+  const ok = await saveGameToSupabase();
+  if (ok) {
+    addLog("✅ Progress berhasil tersimpan permanen di Supabase.");
+  }
   renderAll();
 }
 
