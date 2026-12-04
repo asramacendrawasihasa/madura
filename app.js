@@ -791,6 +791,68 @@ function renderAll() {
     <p>Estimasi Total Kekayaan Bersih: <strong>Rp${formatRupiah(totalAsset)}</strong></p>
   `;
 }
+function toggleIdleMode() {
+  if (!gameState) return;
+  gameState.idleEnabled = !gameState.idleEnabled;
+  addLog(
+    gameState.idleEnabled
+      ? "🟢 Mode Idle ON: Toko dengan karyawan akan tetap berjalan saat browser ditutup."
+      : "⚪ Mode Idle OFF: Simulasi berhenti sepenuhnya saat browser ditutup."
+  );
+  saveGameToSupabase();
+  renderAll();
+}
+
+function processOfflineProgress(lastUpdatedIso) {
+  const lastTime = new Date(lastUpdatedIso).getTime();
+  const now = Date.now();
+  const elapsedSeconds = Math.floor((now - lastTime) / 1000);
+
+  if (elapsedSeconds < 120) return;
+  const cappedSeconds = Math.min(elapsedSeconds, 14400);
+  const hoursToSimulate = Math.floor(cappedSeconds / GAME_CONFIG.REAL_SECONDS_PER_GAME_HOUR);
+
+  if (hoursToSimulate <= 0) return;
+
+  const cashBefore = gameState.cash;
+  const dayBefore = gameState.day;
+
+  for (let i = 0; i < hoursToSimulate; i++) {
+    gameState.hour += 1;
+    if (gameState.hour >= 24) {
+      gameState.hour = 0;
+      gameState.day += 1;
+      processNewDay();
+    }
+
+    gameState.stores.forEach((store) => {
+      store.daysActive = gameState.day;
+      const hasEmployee = store.staff.length > 0;
+      if (hasEmployee && isStoreOpenOffline(store, gameState.hour)) {
+        simulateStoreHour(store, gameState.hour);
+      }
+      runAutoRestockIfStaffed(store);
+    });
+  }
+
+  const netDiff = gameState.cash - cashBefore;
+  const daysPassed = gameState.day - dayBefore;
+  const summary = `💤 Laporan Offline (${hoursToSimulate} jam game / ${daysPassed} hari berlalu): Saldo ${
+    netDiff >= 0 ? "+Rp" + formatRupiah(netDiff) : "-Rp" + formatRupiah(Math.abs(netDiff))
+  }.`;
+
+  addLog(summary);
+  saveGameToSupabase();
+  setTimeout(() => alert(summary), 400);
+}
+
+function isStoreOpenOffline(store, hour) {
+  if (store.closeHour === 24) return true;
+  if (store.openHour <= store.closeHour) {
+    return hour >= store.openHour && hour < store.closeHour;
+  }
+  return hour >= store.openHour || hour < store.closeHour;
+}
 
 window.addEventListener("DOMContentLoaded", () => {
   initSupabase();
