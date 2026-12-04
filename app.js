@@ -636,6 +636,13 @@ function formatRupiah(num) {
 
 function renderAll() {
   if (!gameState) return;
+    const idleBtn = document.getElementById("btn-idle-mode");
+  if (idleBtn) {
+    idleBtn.textContent = gameState.idleEnabled ? "🟢 Idle: ON" : "💤 Idle: OFF";
+    idleBtn.style.background = gameState.idleEnabled ? "#dcfce7" : "#fff";
+    idleBtn.style.color = gameState.idleEnabled ? "#15803d" : "#1e293b";
+  }
+
   const store = getActiveStore();
   const invVal = calculateTotalInventoryValue();
   const ownedCount = gameState.stores.filter((s) => s.owned).length;
