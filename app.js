@@ -372,7 +372,8 @@ function simulateStoreHour(store, hour) {
   }
 
   const net = hourRev - hourCost;
-  gameState.cash += net;
+    gameState.cash += hourRev;
+
   gameState.dailyRevenue += hourRev;
   gameState.dailyProfit += net;
 }
