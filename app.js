@@ -103,6 +103,10 @@ async function handleAuth(e) {
         });
         currentUser = data.user;
         gameState = freshState;
+            gameState = freshState;
+    msgEl.textContent = "";
+    startGameUI();
+
         startGameUI();
       }
     } else {
@@ -110,6 +114,10 @@ async function handleAuth(e) {
       if (error) throw error;
       currentUser = data.user;
       await loadGameFromSupabase(data.user.id, email);
+          await loadGameFromSupabase(data.user.id, email);
+    msgEl.textContent = "";
+    startGameUI();
+
       startGameUI();
     }
   } catch (err) {
