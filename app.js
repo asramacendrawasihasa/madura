@@ -213,10 +213,11 @@ function startGameUI() {
 
 function setGameSpeed(spd) {
   gameSpeed = spd;
-  [0, 1, 3, 5].forEach((s) => {
+  [0, 1, 5, 10].forEach((s) => {
     document.getElementById(`spd-${s}`).classList.toggle("active", s === spd);
   });
 }
+
 
 function gameLoop(now) {
   const dt = (now - lastFrameTime) / 1000;
